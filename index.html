@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Management System</title>
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f2f5;
+      color: #222;
+      min-height: 100vh;
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      background: #1e3a5f;
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    header h1 { font-size: 1.3rem; font-weight: 600; letter-spacing: 0.5px; }
+    header .subtitle { font-size: 0.8rem; opacity: 0.75; margin-top: 2px; }
+
+    /* ===== NAVIGATION ===== */
+    nav {
+      background: #fff;
+      border-bottom: 1px solid #d0d7de;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      padding: 0 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    nav .nav-group {
+      display: flex;
+      align-items: stretch;
+      border-right: 1px solid #e1e5ea;
+      padding: 0 8px;
+    }
+    nav .nav-group:last-child { border-right: none; }
+    nav .nav-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #888;
+      letter-spacing: 0.8px;
+      display: flex;
+      align-items: flex-end;
+      padding: 6px 4px 2px;
+      pointer-events: none;
+      width: 100%;
+    }
+    nav .nav-section {
+      display: flex;
+      flex-direction: column;
+      min-width: 110px;
+    }
+    nav button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #444;
+      border-bottom: 3px solid transparent;
+      transition: all 0.15s;
+      white-space: nowrap;
+      text-align: left;
+    }
+    nav button:hover { color: #1e3a5f; background: #f4f7fb; }
+    nav button.active { color: #1e3a5f; border-bottom-color: #1e3a5f; font-weight: 700; }
+
+    /* ===== MAIN CONTENT ===== */
+    main {
+      padding: 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ===== SECTION HEADER ===== */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .section-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #1e3a5f;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-header h2 .badge {
+      background: #1e3a5f;
+      color: #fff;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      padding: 2px 10px;
+      font-weight: 600;
+    }
+    .badge-readonly {
+      background: #6c757d !important;
+      color: #fff;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      padding: 2px 10px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      background: #f8f9fa;
+      border-bottom: 1px solid #e1e5ea;
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .card-body { padding: 16px; }
+
+    /* ===== FORM GRID ===== */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px 18px;
+      margin-bottom: 14px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .form-group input,
+    .form-group select {
+      padding: 7px 10px;
+      border: 1px solid #cdd3da;
+      border-radius: 5px;
+      font-size: 0.88rem;
+      color: #222;
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #1e3a5f;
+      box-shadow: 0 0 0 2px rgba(30,58,95,0.12);
+    }
+    .form-group input[readonly] {
+      background: #f4f6f8;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: #1e3a5f; color: #fff; }
+    .btn-primary:hover { background: #163051; }
+    .btn-success { background: #198754; color: #fff; }
+    .btn-success:hover { background: #157347; }
+    .btn-danger { background: #dc3545; color: #fff; }
+    .btn-danger:hover { background: #bb2d3b; }
+    .btn-warning { background: #ffc107; color: #212529; }
+    .btn-warning:hover { background: #e0a800; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .btn-secondary:hover { background: #5a6268; }
+    .btn-sm { padding: 4px 10px; font-size: 0.78rem; }
+    .btn-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* ===== TABLES ===== */
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+    table thead tr {
+      background: #1e3a5f;
+      color: #fff;
+    }
+    table thead th {
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+      font-size: 0.82rem;
+      letter-spacing: 0.3px;
+    }
+    table tbody tr { border-bottom: 1px solid #e9ecef; }
+    table tbody tr:last-child { border-bottom: none; }
+    table tbody tr:hover { background: #f5f8ff; }
+    table tbody tr.selected-row { background: #ddeeff; }
+    table td {
+      padding: 9px 12px;
+      color: #333;
+      vertical-align: middle;
+    }
+    table td .actions { display: flex; gap: 5px; }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: #888;
+    }
+    .empty-state .icon { font-size: 2.4rem; margin-bottom: 10px; }
+    .empty-state p { font-size: 0.9rem; }
+
+    /* ===== REPORT STYLES ===== */
+    .report-info {
+      background: #e8f4fd;
+      border: 1px solid #bee3f8;
+      border-radius: 6px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      font-size: 0.84rem;
+      color: #2c6e9a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .report-table thead tr { background: #2d5986; }
+    .report-table tfoot tr { background: #1e3a5f; color: #fff; }
+    .report-table tfoot td { font-weight: 700; padding: 10px 12px; }
+
+    /* ===== TOTAL COST HIGHLIGHT ===== */
+    .total-cost-row td { background: #fff3cd; font-weight: 700; color: #664d03; }
+    .grand-total { font-size: 1rem; }
+
+    /* ===== PRINT ===== */
+    @media print {
+      header, nav, .btn-actions, .card-title, .section-header .btn { display: none !important; }
+      body { background: white; }
+      .page { display: block !important; }
+      .page:not(.active) { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #ccc; }
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 600px) {
+      main { padding: 14px; }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ===== ALLOCATION SECTION ===== */
+    .allocation-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 800px) {
+      .allocation-container { grid-template-columns: 1fr; }
+    }
+
+    /* ===== TASK PICKER ===== */
+    .task-row-selectable { cursor: pointer; }
+    .task-row-selectable:hover td { background: #e8f0fe; }
+    .task-row-selectable.selected td { background: #c7dcf5; }
+
+    /* ===== STATUS PILL ===== */
+    .pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .pill-work { background: #cff4d2; color: #0a5b30; }
+    .pill-cost { background: #ffd6e0; color: #8b0000; }
+    .pill-material { background: #fff3cd; color: #664d03; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>&#128197; Project Management System</h1>
+    <div class="subtitle">Tasks &bull; Resources &bull; Allocation &bull; Reports</div>
+  </div>
+</header>
+
+<nav>
+  <!-- Interfaces -->
+  <div class="nav-group">
+    <div class="nav-section">
+      <span class="nav-label">Interfaces</span>
+      <div style="display:flex; gap:0;">
+        <button class="active" onclick="showPage('page-tasks', this)">&#9654; Tasks</button>
+        <button onclick="showPage('page-resources', this)">&#9654; Resources</button>
+        <button onclick="showPage('page-allocation', this)">&#9654; Allocation</button>
+      </div>
+    </div>
+  </div>
+  <!-- Reports -->
+  <div class="nav-group">
+    <div class="nav-section">
+      <span class="nav-label">Reports (View Only)</span>
+      <div style="display:flex; gap:0;">
+        <button onclick="showPage('page-report-tasks', this)">&#128196; Tasks</button>
+        <button onclick="showPage('page-report-resources', this)">&#128196; Resources</button>
+        <button onclick="showPage('page-report-combined', this)">&#128196; Tasks+Resources</button>
+        <button onclick="showPage('page-report-cost-task', this)">&#128196; Cost/Task</button>
+        <button onclick="showPage('page-report-total-cost', this)">&#128196; Total Cost</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+  <!-- ========================================================
+       PAGE 1: TASKS INTERFACE
+       ======================================================== -->
+  <div id="page-tasks" class="page active">
+    <div class="section-header">
+      <h2>&#9654; Tasks Interface <span class="badge" id="tasks-count-badge">0</span></h2>
+      <div class="btn-actions">
+        <button class="btn btn-secondary btn-sm" onclick="clearTaskForm()">&#10006; Clear</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Add / Edit Task</div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Task ID</label>
+            <input type="text" id="task-id" readonly placeholder="Auto-generated" />
+          </div>
+          <div class="form-group">
+            <label>Task Name *</label>
+            <input type="text" id="task-name" placeholder="e.g. Requirements Analysis" />
+          </div>
+          <div class="form-group">
+            <label>Duration (days) *</label>
+            <input type="number" id="task-duration" placeholder="e.g. 5" min="0.01" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>Start Date *</label>
+            <input type="date" id="task-start" />
+          </div>
+          <div class="form-group">
+            <label>Finish Date *</label>
+            <input type="date" id="task-finish" />
+          </div>
+        </div>
+        <div class="btn-actions">
+          <button class="btn btn-primary" onclick="addOrUpdateTask()">&#10003; Save Task</button>
+          <button class="btn btn-secondary" onclick="clearTaskForm()">&#10006; Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Task List</div>
+      <div class="table-wrapper">
+        <table id="tasks-table">
+          <thead>
+            <tr>
+              <th>Task ID</th>
+              <th>Task Name</th>
+              <th>Duration (days)</th>
+              <th>Start Date</th>
+              <th>Finish Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tasks-tbody">
+            <tr id="tasks-empty">
+              <td colspan="6">
+                <div class="empty-state">
+                  <div class="icon">&#128203;</div>
+                  <p>No tasks added yet. Use the form above to add tasks.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       PAGE 2: RESOURCES INTERFACE
+       ======================================================== -->
+  <div id="page-resources" class="page">
+    <div class="section-header">
+      <h2>&#9654; Resource Identification Interface <span class="badge" id="resources-count-badge">0</span></h2>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Add / Edit Resource</div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Resource Name *</label>
+            <input type="text" id="res-name" placeholder="e.g. Developer" />
+          </div>
+          <div class="form-group">
+            <label>Type *</label>
+            <select id="res-type">
+              <option value="">-- Select Type --</option>
+              <option value="Work">Work</option>
+              <option value="Material">Material</option>
+              <option value="Cost">Cost</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Standard Rate ($/hr)</label>
+            <input type="number" id="res-rate" placeholder="e.g. 50.00" min="0" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>Cost/Use ($)</label>
+            <input type="number" id="res-cost-use" placeholder="e.g. 200.00" min="0" step="0.01" />
+          </div>
+        </div>
+        <div class="btn-actions">
+          <button class="btn btn-primary" onclick="addOrUpdateResource()">&#10003; Save Resource</button>
+          <button class="btn btn-secondary" onclick="clearResourceForm()">&#10006; Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Resource List</div>
+      <div class="table-wrapper">
+        <table id="resources-table">
+          <thead>
+            <tr>
+              <th>Resource Name</th>
+              <th>Type</th>
+              <th>St. Rate ($/hr)</th>
+              <th>Cost/Use ($)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="resources-tbody">
+            <tr id="resources-empty">
+              <td colspan="5">
+                <div class="empty-state">
+                  <div class="icon">&#128101;</div>
+                  <p>No resources added yet. Use the form above to add resources.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       PAGE 3: TASK & RESOURCE ALLOCATION INTERFACE
+       ======================================================== -->
+  <div id="page-allocation" class="page">
+    <div class="section-header">
+      <h2>&#9654; Task &amp; Resource Allocation Interface</h2>
+    </div>
+
+    <div class="allocation-container">
+      <div class="card">
+        <div class="card-title">Select a Task</div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Task ID</th>
+                <th>Task Name</th>
+                <th>Duration</th>
+                <th>Start Date</th>
+                <th>Finish Date</th>
+              </tr>
+            </thead>
+            <tbody id="alloc-tasks-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Assign Resource to Selected Task</div>
+        <div class="card-body">
+          <div id="alloc-task-info" style="margin-bottom:12px; color:#666; font-size:0.85rem;">
+            &#9888; Click a task on the left to select it.
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>Resource to Assign</label>
+            <select id="alloc-resource-select">
+              <option value="">-- Select Resource --</option>
+            </select>
+          </div>
+          <div class="btn-actions">
+            <button class="btn btn-success" onclick="assignResource()">&#10003; Assign Resource</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Current Allocations</div>
+      <div class="table-wrapper">
+        <table id="alloc-table">
+          <thead>
+            <tr>
+              <th>Task ID</th>
+              <th>Task Name</th>
+              <th>Duration (days)</th>
+              <th>Start Date</th>
+              <th>Finish Date</th>
+              <th>Resource Name</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="alloc-tbody">
+            <tr id="alloc-empty">
+              <td colspan="7">
+                <div class="empty-state">
+                  <div class="icon">&#128279;</div>
+                  <p>No allocations yet. Select a task and assign a resource.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       PAGE 4: TASKS REPORT (Read-Only)
+       ======================================================== -->
+  <div id="page-report-tasks" class="page">
+    <div class="section-header">
+      <h2>&#128196; Tasks Report <span class="badge-readonly">Just View</span></h2>
+      <button class="btn btn-secondary btn-sm" onclick="window.print()">&#128424; Print</button>
+    </div>
+    <div class="report-info">&#8505; This is a read-only report. Data can only be modified in the Tasks Interface.</div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Task ID</th>
+              <th>Task Name</th>
+              <th>Duration (days)</th>
+              <th>Start Date</th>
+              <th>Finish Date</th>
+            </tr>
+          </thead>
+          <tbody id="report-tasks-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       PAGE 5: RESOURCES REPORT (Read-Only)
+       ======================================================== -->
+  <div id="page-report-resources" class="page">
+    <div class="section-header">
+      <h2>&#128196; Resources Report <span class="badge-readonly">Just View</span></h2>
+      <button class="btn btn-secondary btn-sm" onclick="window.print()">&#128424; Print</button>
+    </div>
+    <div class="report-info">&#8505; This is a read-only report. Data can only be modified in the Resources Interface.</div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Resource Name</th>
+              <th>Type</th>
+              <th>St. Rate ($/hr)</th>
+              <th>Cost/Use ($)</th>
+            </tr>
+          </thead>
+          <tbody id="report-resources-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       PAGE 6: TASKS + RESOURCES REPORT (Read-Only)
+       ======================================================== -->
+  <div id="page-report-combined" class="page">
+    <div class="section-header">
+      <h2>&#128196; Tasks + Resources Report <span class="badge-readonly">Just View</span></h2>
+      <button class="btn btn-secondary btn-sm" onclick="window.print()">&#128424; Print</button>
+    </div>
+    <div class="report-info">&#8505; This is a read-only report showing all tasks and their allocated resources.</div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Task ID</th>
+              <th>Task Name</th>
+              <th>Duration (days)</th>
+              <th>Start Date</th>
+              <th>Finish Date</th>
+              <th>Resource Name</th>
+            </tr>
+          </thead>
+          <tbody id="report-combined-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       PAGE 7: TOTAL COST PER TASK REPORT (Read-Only)
+       ======================================================== -->
+  <div id="page-report-cost-task" class="page">
+    <div class="section-header">
+      <h2>&#128196; Total Cost per Task Report <span class="badge-readonly">Just View</span></h2>
+      <button class="btn btn-secondary btn-sm" onclick="window.print()">&#128424; Print</button>
+    </div>
+    <div class="report-info">&#8505; This is a read-only cost report. Total Cost = (Duration × 8 hrs × St. Rate) + Cost/Use for each resource assigned to the task.</div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Task ID</th>
+              <th>Task Name</th>
+              <th>Duration (days)</th>
+              <th>Start Date</th>
+              <th>Finish Date</th>
+              <th>Resource Name</th>
+              <th>Total Cost ($)</th>
+            </tr>
+          </thead>
+          <tbody id="report-cost-task-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       PAGE 8: TOTAL PROJECT COST REPORT (Read-Only)
+       ======================================================== -->
+  <div id="page-report-total-cost" class="page">
+    <div class="section-header">
+      <h2>&#128196; Total Project Cost Report <span class="badge-readonly">Just View</span></h2>
+      <button class="btn btn-secondary btn-sm" onclick="window.print()">&#128424; Print</button>
+    </div>
+    <div class="report-info">&#8505; This is a read-only report. The grand total is the sum of all task costs across the project.</div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Task ID</th>
+              <th>Task Name</th>
+              <th>Duration (days)</th>
+              <th>Start Date</th>
+              <th>Finish Date</th>
+              <th>Resource Name</th>
+              <th>Total Cost ($)</th>
+            </tr>
+          </thead>
+          <tbody id="report-total-tbody"></tbody>
+          <tfoot id="report-total-tfoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ============================================================
+//  DATA STORE
+// ============================================================
+let tasks       = [];   // { id, name, duration, startDate, finishDate }
+let resources   = [];   // { id, name, type, rate, costUse }
+let allocations = [];   // { taskId, resourceId }
+
+let taskCounter    = 1;
+let resourceCounter = 1;
+
+let editingTaskId     = null;  // null = adding new
+let editingResourceId = null;
+
+let selectedAllocTaskId = null;
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+function showPage(pageId, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  // Refresh reports when shown
+  if (pageId === 'page-report-tasks')      renderReportTasks();
+  if (pageId === 'page-report-resources')  renderReportResources();
+  if (pageId === 'page-report-combined')   renderReportCombined();
+  if (pageId === 'page-report-cost-task')  renderReportCostTask();
+  if (pageId === 'page-report-total-cost') renderReportTotalCost();
+  if (pageId === 'page-allocation')        refreshAllocationPage();
+}
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function formatDate(d) {
+  if (!d) return '-';
+  const [y, m, day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getResource(id) { return resources.find(r => r.id === id); }
+function getTask(id)     { return tasks.find(t => t.id === id); }
+
+/**
+ * Cost calculation per allocation:
+ *  - Work:     Duration (days) × 8 h/day × St. Rate ($/hr) + Cost/Use
+ *  - Material: Duration (days) × St. Rate ($/day)           + Cost/Use
+ *  - Cost:     Cost/Use only  (flat fee resource)
+ *  - Fallback: Cost/Use only
+ */
+function calcCost(task, resource) {
+  if (!task || !resource) return 0;
+  const dur  = parseFloat(task.duration)   || 0;
+  const rate = parseFloat(resource.rate)   || 0;
+  const cu   = parseFloat(resource.costUse)|| 0;
+  const type = resource.type;
+
+  if (type === 'Work')     return (dur * 8 * rate) + cu;
+  if (type === 'Material') return (dur * rate) + cu;
+  if (type === 'Cost')     return cu;
+  return cu; // unknown type
+}
+
+function taskCostTotal(taskId) {
+  const task = getTask(taskId);
+  const taskAllocs = allocations.filter(a => a.taskId === taskId);
+  return taskAllocs.reduce((sum, a) => sum + calcCost(task, getResource(a.resourceId)), 0);
+}
+
+function projectGrandTotal() {
+  return tasks.reduce((sum, t) => sum + taskCostTotal(t.id), 0);
+}
+
+function showAlert(msg, type = 'error') {
+  const color = type === 'error' ? '#dc3545' : '#198754';
+  const div = document.createElement('div');
+  div.style.cssText = `position:fixed;top:70px;right:20px;padding:10px 18px;background:${color};color:#fff;border-radius:6px;z-index:9999;font-size:0.88rem;box-shadow:0 3px 10px rgba(0,0,0,0.25);max-width:320px;`;
+  div.textContent = msg;
+  document.body.appendChild(div);
+  setTimeout(() => div.remove(), 3200);
+}
+
+// ============================================================
+//  TASKS CRUD
+// ============================================================
+function renderTasks() {
+  const tbody = document.getElementById('tasks-tbody');
+  const empty = document.getElementById('tasks-empty');
+  document.getElementById('tasks-count-badge').textContent = tasks.length;
+
+  // Remove existing data rows (keep empty row)
+  Array.from(tbody.rows).forEach(r => { if (r.id !== 'tasks-empty') r.remove(); });
+
+  if (tasks.length === 0) {
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tasks.forEach(t => {
+    const tr = tbody.insertRow();
+    tr.innerHTML = `
+      <td>${t.id}</td>
+      <td>${escHtml(t.name)}</td>
+      <td>${t.duration}</td>
+      <td>${formatDate(t.startDate)}</td>
+      <td>${formatDate(t.finishDate)}</td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-warning btn-sm" onclick="editTask('${t.id}')">&#9998; Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">&#128465; Delete</button>
+        </div>
+      </td>`;
+  });
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function addOrUpdateTask() {
+  const name     = document.getElementById('task-name').value.trim();
+  const duration = document.getElementById('task-duration').value.trim();
+  const start    = document.getElementById('task-start').value;
+  const finish   = document.getElementById('task-finish').value;
+
+  if (!name)     { showAlert('Task Name is required.'); return; }
+  if (!duration || isNaN(duration) || Number(duration) <= 0) { showAlert('Duration must be a positive number.'); return; }
+  if (!start)    { showAlert('Start Date is required.'); return; }
+  if (!finish)   { showAlert('Finish Date is required.'); return; }
+  if (finish < start) { showAlert('Finish Date must be on or after Start Date.'); return; }
+
+  if (editingTaskId) {
+    const t = getTask(editingTaskId);
+    t.name = name; t.duration = Number(duration); t.startDate = start; t.finishDate = finish;
+    editingTaskId = null;
+    showAlert('Task updated successfully.', 'success');
+  } else {
+    const id = 'T' + String(taskCounter++).padStart(3, '0');
+    tasks.push({ id, name, duration: Number(duration), startDate: start, finishDate: finish });
+    showAlert('Task added successfully.', 'success');
+  }
+  clearTaskForm();
+  renderTasks();
+}
+
+function editTask(id) {
+  const t = getTask(id);
+  if (!t) return;
+  editingTaskId = id;
+  document.getElementById('task-id').value       = t.id;
+  document.getElementById('task-name').value     = t.name;
+  document.getElementById('task-duration').value = t.duration;
+  document.getElementById('task-start').value    = t.startDate;
+  document.getElementById('task-finish').value   = t.finishDate;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteTask(id) {
+  if (!confirm('Delete this task? All allocations for this task will also be removed.')) return;
+  tasks = tasks.filter(t => t.id !== id);
+  allocations = allocations.filter(a => a.taskId !== id);
+  if (editingTaskId === id) clearTaskForm();
+  renderTasks();
+  showAlert('Task deleted.', 'success');
+}
+
+function clearTaskForm() {
+  editingTaskId = null;
+  document.getElementById('task-id').value       = '';
+  document.getElementById('task-name').value     = '';
+  document.getElementById('task-duration').value = '';
+  document.getElementById('task-start').value    = '';
+  document.getElementById('task-finish').value   = '';
+}
+
+// ============================================================
+//  RESOURCES CRUD
+// ============================================================
+function renderResources() {
+  const tbody = document.getElementById('resources-tbody');
+  const empty = document.getElementById('resources-empty');
+  document.getElementById('resources-count-badge').textContent = resources.length;
+
+  Array.from(tbody.rows).forEach(r => { if (r.id !== 'resources-empty') r.remove(); });
+
+  if (resources.length === 0) { empty.style.display = ''; return; }
+  empty.style.display = 'none';
+
+  resources.forEach(res => {
+    const typePill = res.type === 'Work'     ? 'pill-work'
+                   : res.type === 'Cost'     ? 'pill-cost'
+                   : res.type === 'Material' ? 'pill-material' : '';
+    const tr = tbody.insertRow();
+    tr.innerHTML = `
+      <td>${escHtml(res.name)}</td>
+      <td><span class="pill ${typePill}">${escHtml(res.type)}</span></td>
+      <td>${res.rate ? '$' + fmt(res.rate) : '-'}</td>
+      <td>${res.costUse ? '$' + fmt(res.costUse) : '-'}</td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-warning btn-sm" onclick="editResource('${res.id}')">&#9998; Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteResource('${res.id}')">&#128465; Delete</button>
+        </div>
+      </td>`;
+  });
+}
+
+function addOrUpdateResource() {
+  const name    = document.getElementById('res-name').value.trim();
+  const type    = document.getElementById('res-type').value;
+  const rate    = document.getElementById('res-rate').value;
+  const costUse = document.getElementById('res-cost-use').value;
+
+  if (!name) { showAlert('Resource Name is required.'); return; }
+  if (!type) { showAlert('Resource Type is required.'); return; }
+
+  if (editingResourceId) {
+    const res = getResource(editingResourceId);
+    res.name = name; res.type = type;
+    res.rate = rate ? Number(rate) : 0;
+    res.costUse = costUse ? Number(costUse) : 0;
+    editingResourceId = null;
+    showAlert('Resource updated successfully.', 'success');
+  } else {
+    const id = 'R' + String(resourceCounter++).padStart(3, '0');
+    resources.push({ id, name, type, rate: rate ? Number(rate) : 0, costUse: costUse ? Number(costUse) : 0 });
+    showAlert('Resource added successfully.', 'success');
+  }
+  clearResourceForm();
+  renderResources();
+}
+
+function editResource(id) {
+  const res = getResource(id);
+  if (!res) return;
+  editingResourceId = id;
+  document.getElementById('res-name').value     = res.name;
+  document.getElementById('res-type').value     = res.type;
+  document.getElementById('res-rate').value     = res.rate || '';
+  document.getElementById('res-cost-use').value = res.costUse || '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteResource(id) {
+  if (!confirm('Delete this resource? All allocations using this resource will also be removed.')) return;
+  resources = resources.filter(r => r.id !== id);
+  allocations = allocations.filter(a => a.resourceId !== id);
+  if (editingResourceId === id) clearResourceForm();
+  renderResources();
+  showAlert('Resource deleted.', 'success');
+}
+
+function clearResourceForm() {
+  editingResourceId = null;
+  document.getElementById('res-name').value     = '';
+  document.getElementById('res-type').value     = '';
+  document.getElementById('res-rate').value     = '';
+  document.getElementById('res-cost-use').value = '';
+}
+
+// ============================================================
+//  ALLOCATION
+// ============================================================
+function refreshAllocationPage() {
+  // Populate task picker
+  const tbody = document.getElementById('alloc-tasks-tbody');
+  tbody.innerHTML = '';
+
+  if (tasks.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="icon">&#128203;</div><p>No tasks available. Add tasks first.</p></div></td></tr>';
+  } else {
+    tasks.forEach(t => {
+      const tr = tbody.insertRow();
+      tr.className = 'task-row-selectable';
+      if (t.id === selectedAllocTaskId) tr.classList.add('selected');
+      tr.innerHTML = `<td>${t.id}</td><td>${escHtml(t.name)}</td><td>${t.duration}</td><td>${formatDate(t.startDate)}</td><td>${formatDate(t.finishDate)}</td>`;
+      tr.onclick = () => selectAllocTask(t.id);
+    });
+  }
+
+  // Populate resource select
+  const sel = document.getElementById('alloc-resource-select');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">-- Select Resource --</option>';
+  resources.forEach(res => {
+    const opt = document.createElement('option');
+    opt.value = res.id; opt.textContent = `${res.name} (${res.type})`;
+    sel.appendChild(opt);
+  });
+  sel.value = prev;
+
+  // Render allocations table
+  renderAllocationsTable();
+}
+
+function selectAllocTask(id) {
+  selectedAllocTaskId = id;
+  const t = getTask(id);
+  document.getElementById('alloc-task-info').innerHTML = `<strong>Selected:</strong> ${escHtml(t.name)} &nbsp;|&nbsp; ID: ${t.id} &nbsp;|&nbsp; Duration: ${t.duration} day(s)`;
+  // Update row highlighting
+  document.querySelectorAll('#alloc-tasks-tbody tr').forEach(tr => tr.classList.remove('selected'));
+  const rows = document.querySelectorAll('#alloc-tasks-tbody tr');
+  rows.forEach(tr => { if (tr.cells[0] && tr.cells[0].textContent === id) tr.classList.add('selected'); });
+}
+
+function assignResource() {
+  if (!selectedAllocTaskId) { showAlert('Please select a task first.'); return; }
+  const resourceId = document.getElementById('alloc-resource-select').value;
+  if (!resourceId) { showAlert('Please select a resource to assign.'); return; }
+
+  // Check for duplicate
+  const exists = allocations.find(a => a.taskId === selectedAllocTaskId && a.resourceId === resourceId);
+  if (exists) { showAlert('This resource is already assigned to this task.'); return; }
+
+  allocations.push({ taskId: selectedAllocTaskId, resourceId });
+  renderAllocationsTable();
+  showAlert('Resource assigned successfully.', 'success');
+}
+
+function removeAllocation(taskId, resourceId) {
+  if (!confirm('Remove this resource allocation?')) return;
+  allocations = allocations.filter(a => !(a.taskId === taskId && a.resourceId === resourceId));
+  renderAllocationsTable();
+  showAlert('Allocation removed.', 'success');
+}
+
+function renderAllocationsTable() {
+  const tbody = document.getElementById('alloc-tbody');
+  const empty = document.getElementById('alloc-empty');
+
+  Array.from(tbody.rows).forEach(r => { if (r.id !== 'alloc-empty') r.remove(); });
+
+  if (allocations.length === 0) { empty.style.display = ''; return; }
+  empty.style.display = 'none';
+
+  allocations.forEach(a => {
+    const task = getTask(a.taskId);
+    const res  = getResource(a.resourceId);
+    if (!task || !res) return;
+    const tr = tbody.insertRow();
+    tr.innerHTML = `
+      <td>${task.id}</td>
+      <td>${escHtml(task.name)}</td>
+      <td>${task.duration}</td>
+      <td>${formatDate(task.startDate)}</td>
+      <td>${formatDate(task.finishDate)}</td>
+      <td>${escHtml(res.name)}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="removeAllocation('${a.taskId}','${a.resourceId}')">&#128465; Remove</button>
+      </td>`;
+  });
+}
+
+// ============================================================
+//  REPORTS
+// ============================================================
+
+// Report 4: Tasks
+function renderReportTasks() {
+  const tbody = document.getElementById('report-tasks-tbody');
+  tbody.innerHTML = '';
+  if (tasks.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="icon">&#128196;</div><p>No tasks to display.</p></div></td></tr>';
+    return;
+  }
+  tasks.forEach((t, i) => {
+    const tr = tbody.insertRow();
+    tr.innerHTML = `
+      <td>${i + 1}</td>
+      <td>${t.id}</td>
+      <td>${escHtml(t.name)}</td>
+      <td>${t.duration}</td>
+      <td>${formatDate(t.startDate)}</td>
+      <td>${formatDate(t.finishDate)}</td>`;
+  });
+}
+
+// Report 5: Resources
+function renderReportResources() {
+  const tbody = document.getElementById('report-resources-tbody');
+  tbody.innerHTML = '';
+  if (resources.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="icon">&#128196;</div><p>No resources to display.</p></div></td></tr>';
+    return;
+  }
+  resources.forEach((res, i) => {
+    const tr = tbody.insertRow();
+    tr.innerHTML = `
+      <td>${i + 1}</td>
+      <td>${escHtml(res.name)}</td>
+      <td>${escHtml(res.type)}</td>
+      <td>${res.rate ? '$' + fmt(res.rate) : '-'}</td>
+      <td>${res.costUse ? '$' + fmt(res.costUse) : '-'}</td>`;
+  });
+}
+
+// Report 6: Tasks + Resources (Combined)
+function renderReportCombined() {
+  const tbody = document.getElementById('report-combined-tbody');
+  tbody.innerHTML = '';
+
+  let rowNum = 1;
+  let hasRows = false;
+
+  tasks.forEach(t => {
+    const taskAllocs = allocations.filter(a => a.taskId === t.id);
+    if (taskAllocs.length === 0) {
+      // Show task with no resource
+      const tr = tbody.insertRow();
+      tr.innerHTML = `
+        <td>${rowNum++}</td>
+        <td>${t.id}</td>
+        <td>${escHtml(t.name)}</td>
+        <td>${t.duration}</td>
+        <td>${formatDate(t.startDate)}</td>
+        <td>${formatDate(t.finishDate)}</td>
+        <td style="color:#aaa;font-style:italic;">No resource assigned</td>`;
+      hasRows = true;
+    } else {
+      taskAllocs.forEach(a => {
+        const res = getResource(a.resourceId);
+        if (!res) return;
+        const tr = tbody.insertRow();
+        tr.innerHTML = `
+          <td>${rowNum++}</td>
+          <td>${t.id}</td>
+          <td>${escHtml(t.name)}</td>
+          <td>${t.duration}</td>
+          <td>${formatDate(t.startDate)}</td>
+          <td>${formatDate(t.finishDate)}</td>
+          <td>${escHtml(res.name)}</td>`;
+        hasRows = true;
+      });
+    }
+  });
+
+  if (!hasRows) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="icon">&#128196;</div><p>No data to display.</p></div></td></tr>';
+  }
+}
+
+// Report 7: Total Cost per Task
+function renderReportCostTask() {
+  const tbody = document.getElementById('report-cost-task-tbody');
+  tbody.innerHTML = '';
+
+  let rowNum = 1;
+  let hasRows = false;
+
+  tasks.forEach(t => {
+    const taskAllocs = allocations.filter(a => a.taskId === t.id);
+
+    if (taskAllocs.length === 0) {
+      const tr = tbody.insertRow();
+      tr.innerHTML = `
+        <td>${rowNum++}</td>
+        <td>${t.id}</td>
+        <td>${escHtml(t.name)}</td>
+        <td>${t.duration}</td>
+        <td>${formatDate(t.startDate)}</td>
+        <td>${formatDate(t.finishDate)}</td>
+        <td style="color:#aaa;font-style:italic;">No resource</td>
+        <td>$0.00</td>`;
+      hasRows = true;
+    } else {
+      let taskTotal = 0;
+      taskAllocs.forEach((a, idx) => {
+        const res  = getResource(a.resourceId);
+        if (!res) return;
+        const cost = calcCost(t, res);
+        taskTotal += cost;
+        const tr = tbody.insertRow();
+        tr.innerHTML = `
+          <td>${rowNum++}</td>
+          <td>${t.id}</td>
+          <td>${escHtml(t.name)}</td>
+          <td>${t.duration}</td>
+          <td>${formatDate(t.startDate)}</td>
+          <td>${formatDate(t.finishDate)}</td>
+          <td>${escHtml(res.name)}</td>
+          <td>$${fmt(cost)}</td>`;
+        hasRows = true;
+      });
+      // Task subtotal row
+      const sub = tbody.insertRow();
+      sub.className = 'total-cost-row';
+      sub.innerHTML = `
+        <td colspan="7" style="text-align:right;padding-right:20px;">Total Cost for "${escHtml(t.name)}"</td>
+        <td><strong>$${fmt(taskTotal)}</strong></td>`;
+    }
+  });
+
+  if (!hasRows) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="icon">&#128196;</div><p>No data to display.</p></div></td></tr>';
+  }
+}
+
+// Report 8: Total Project Cost (Task-Wise)
+function renderReportTotalCost() {
+  const tbody = document.getElementById('report-total-tbody');
+  const tfoot = document.getElementById('report-total-tfoot');
+  tbody.innerHTML = '';
+  tfoot.innerHTML = '';
+
+  let rowNum = 1;
+  let grandTotal = 0;
+  let hasRows = false;
+
+  tasks.forEach(t => {
+    const taskAllocs = allocations.filter(a => a.taskId === t.id);
+    const taskTotal  = taskCostTotal(t.id);
+    grandTotal += taskTotal;
+
+    if (taskAllocs.length === 0) {
+      const tr = tbody.insertRow();
+      tr.innerHTML = `
+        <td>${rowNum++}</td>
+        <td>${t.id}</td>
+        <td>${escHtml(t.name)}</td>
+        <td>${t.duration}</td>
+        <td>${formatDate(t.startDate)}</td>
+        <td>${formatDate(t.finishDate)}</td>
+        <td style="color:#aaa;font-style:italic;">No resource</td>
+        <td>$0.00</td>`;
+      hasRows = true;
+    } else {
+      taskAllocs.forEach((a, idx) => {
+        const res  = getResource(a.resourceId);
+        if (!res) return;
+        const cost = calcCost(t, res);
+        const tr   = tbody.insertRow();
+        tr.innerHTML = `
+          <td>${rowNum++}</td>
+          <td>${t.id}</td>
+          <td>${escHtml(t.name)}</td>
+          <td>${t.duration}</td>
+          <td>${formatDate(t.startDate)}</td>
+          <td>${formatDate(t.finishDate)}</td>
+          <td>${escHtml(res.name)}</td>
+          <td>$${fmt(cost)}</td>`;
+        hasRows = true;
+      });
+      // Task subtotal row
+      const sub = tbody.insertRow();
+      sub.className = 'total-cost-row';
+      sub.innerHTML = `
+        <td colspan="7" style="text-align:right;padding-right:20px;">Total Cost for "${escHtml(t.name)}"</td>
+        <td><strong>$${fmt(taskTotal)}</strong></td>`;
+    }
+  });
+
+  if (!hasRows) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="icon">&#128196;</div><p>No data to display. Add tasks and resources first.</p></div></td></tr>';
+  }
+
+  // Grand Total footer
+  tfoot.innerHTML = `
+    <tr>
+      <td colspan="7" class="grand-total" style="text-align:right;padding-right:20px;">&#128181; TOTAL PROJECT COST</td>
+      <td class="grand-total"><strong>$${fmt(grandTotal)}</strong></td>
+    </tr>`;
+}
+
+// ============================================================
+//  BOOTSTRAP: Pre-load sample data for demonstration
+// ============================================================
+(function bootstrap() {
+  // Sample tasks
+  tasks = [
+    { id: 'T001', name: 'Requirements Analysis',    duration: 5,  startDate: '2025-01-05', finishDate: '2025-01-09' },
+    { id: 'T002', name: 'System Design',            duration: 7,  startDate: '2025-01-12', finishDate: '2025-01-20' },
+    { id: 'T003', name: 'Development',              duration: 20, startDate: '2025-01-21', finishDate: '2025-02-18' },
+    { id: 'T004', name: 'Testing & QA',             duration: 8,  startDate: '2025-02-19', finishDate: '2025-02-28' },
+    { id: 'T005', name: 'Deployment & Handover',   duration: 3,  startDate: '2025-03-01', finishDate: '2025-03-05' },
+  ];
+  taskCounter = 6;
+
+  // Sample resources
+  resources = [
+    { id: 'R001', name: 'Senior Developer', type: 'Work',     rate: 75,   costUse: 0    },
+    { id: 'R002', name: 'QA Engineer',      type: 'Work',     rate: 45,   costUse: 0    },
+    { id: 'R003', name: 'Server License',   type: 'Cost',     rate: 0,    costUse: 1500 },
+    { id: 'R004', name: 'Office Supplies',  type: 'Material', rate: 10,   costUse: 50   },
+    { id: 'R005', name: 'Business Analyst', type: 'Work',     rate: 60,   costUse: 0    },
+  ];
+  resourceCounter = 6;
+
+  // Sample allocations
+  allocations = [
+    { taskId: 'T001', resourceId: 'R005' },
+    { taskId: 'T001', resourceId: 'R004' },
+    { taskId: 'T002', resourceId: 'R001' },
+    { taskId: 'T002', resourceId: 'R005' },
+    { taskId: 'T003', resourceId: 'R001' },
+    { taskId: 'T003', resourceId: 'R003' },
+    { taskId: 'T004', resourceId: 'R002' },
+    { taskId: 'T005', resourceId: 'R001' },
+  ];
+
+  renderTasks();
+  renderResources();
+})();
+</script>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Project Management System</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
