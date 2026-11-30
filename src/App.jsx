@@ -45,7 +45,7 @@ export default function App() {
       <div className="app-status app-status--error">
         <p><strong>Can't load data from the backend.</strong> {status}</p>
         <p>Start it from the <code>backend</code> folder with{' '}
-          <code>venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8001</code>, then retry.</p>
+          <code>venv\Scripts\python.exe -m uvicorn app.main:app --reload --reload-dir app --port 8001</code>, then retry.</p>
         <button className="btn btn--primary btn--md" onClick={connect}>Retry</button>
       </div>
     )

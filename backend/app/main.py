@@ -1,6 +1,6 @@
 """Project Management System API.
 
-Run from the backend folder:  venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --port 8001
+Run from the backend folder:  venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --reload-dir app --port 8001
 Interactive docs:             http://localhost:8001/docs
 """
 from fastapi import Depends, FastAPI, HTTPException, Response

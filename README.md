@@ -18,7 +18,7 @@ cd backend
 python -m venv venv
 venv\Scripts\python.exe -m pip install -r requirements.txt
 venv\Scripts\python.exe -m app.seed
-venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8001
+venv\Scripts\python.exe -m uvicorn app.main:app --reload --reload-dir app --port 8001
 ```
 
 `app.seed` loads the sample data from the assignment document (2 tasks, 3 resources).
