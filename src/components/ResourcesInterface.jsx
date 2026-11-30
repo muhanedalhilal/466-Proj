@@ -29,7 +29,7 @@ export default function ResourcesInterface({ onDataChange }) {
     return Object.keys(errs).length === 0
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     if (!validate()) return
 
@@ -40,13 +40,18 @@ export default function ResourcesInterface({ onDataChange }) {
       costUse: form.costUse || 0,
     }
 
-    if (editingId) {
-      updateResource({ id: editingId, ...payload })
-      showToast(`Resource "${payload.name}" updated.`)
-      setEditingId(null)
-    } else {
-      addResource(payload)
-      showToast(`Resource "${payload.name}" added.`)
+    try {
+      if (editingId) {
+        await updateResource({ id: editingId, ...payload })
+        showToast(`Resource "${payload.name}" updated.`)
+        setEditingId(null)
+      } else {
+        await addResource(payload)
+        showToast(`Resource "${payload.name}" added.`)
+      }
+    } catch (err) {
+      showToast(err.message, 'error')
+      return
     }
 
     setForm(EMPTY_FORM)
@@ -61,9 +66,14 @@ export default function ResourcesInterface({ onDataChange }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function handleDelete(res) {
+  async function handleDelete(res) {
     if (!window.confirm(`Delete resource "${res.name}"? All its allocations will also be removed.`)) return
-    deleteResource(res.id)
+    try {
+      await deleteResource(res.id)
+    } catch (err) {
+      showToast(err.message, 'error')
+      return
+    }
     if (editingId === res.id) { setEditingId(null); setForm(EMPTY_FORM) }
     showToast(`Resource "${res.name}" deleted.`, 'info')
     reload()

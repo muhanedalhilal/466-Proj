@@ -1,5 +1,5 @@
 import React from 'react'
-import { PAGES } from '../App'
+import { PAGES } from '../pages'
 
 const NAV_ITEMS = [
   {

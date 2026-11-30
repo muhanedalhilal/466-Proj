@@ -33,21 +33,30 @@ export default function AllocationInterface({ onDataChange }) {
   // Available resources for the dropdown (not yet assigned to this task)
   const availableResources = resources.filter(r => !assignedResourceIds.includes(r.id))
 
-  function handleAssign() {
+  async function handleAssign() {
     if (!selectedTaskId)   { showToast('Please select a task first.', 'error'); return }
     if (!selectedResource) { showToast('Please select a resource.', 'error'); return }
-    const result = addAllocation({ taskId: selectedTaskId, resourceId: selectedResource })
-    if (result.error) { showToast(result.error, 'error'); return }
+    try {
+      await addAllocation({ taskId: selectedTaskId, resourceId: selectedResource })
+    } catch (err) {
+      showToast(err.message, 'error')
+      return
+    }
     showToast('Resource assigned successfully.')
     setSelectedResource('')
     reload()
   }
 
-  function handleRemove(alloc) {
+  async function handleRemove(alloc) {
     const res  = resources.find(r => r.id === alloc.resourceId)
     const task = tasks.find(t => t.id === alloc.taskId)
     if (!window.confirm(`Remove "${res?.name ?? alloc.resourceId}" from task "${task?.name ?? alloc.taskId}"?`)) return
-    deleteAllocation(alloc.id)
+    try {
+      await deleteAllocation(alloc.id)
+    } catch (err) {
+      showToast(err.message, 'error')
+      return
+    }
     showToast('Allocation removed.', 'info')
     reload()
   }
