@@ -1,7 +1,7 @@
 import React from 'react'
 import {
   getTasks, getResources, getAllocations,
-  calcResourceCost, calcProjectCost,
+  calcTaskCost, calcProjectCost,
   formatDate, formatCurrency, formatDuration
 } from '../../store/dataStore'
 import { PageHeader, Card, EmptyState, ReportNotice, Button } from '../ui'
@@ -21,10 +21,7 @@ export default function TotalCostReport() {
       .filter(Boolean)
 
     const resourceNames = allocatedResources.map(r => r.name)
-    const taskTotal = allocatedResources.reduce(
-      (sum, r) => sum + calcResourceCost(task, r),
-      0
-    )
+    const taskTotal = calcTaskCost(task.id)
     return { task, resourceNames, taskTotal }
   })
 

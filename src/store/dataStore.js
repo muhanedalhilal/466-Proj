@@ -1,144 +1,103 @@
 /**
  * dataStore.js
- * Central data store backed by localStorage.
- * All state is persisted so data survives page refresh.
+ * Client for the FastAPI backend (backend/), which stores everything in SQLite.
  *
- * Entities:
+ * The store keeps an in-memory copy of the data so the pages can read it
+ * synchronously (getTasks(), calcTaskCost(), …). Call loadAll() once at start-up;
+ * every add/update/delete sends the change to the API and then reloads the copy.
+ *
+ * Entities (ids are integers assigned by the database):
  *   tasks       : [{ id, name, duration, startDate, finishDate }]
  *   resources   : [{ id, name, type, rate, costUse }]
  *   allocations : [{ id, taskId, resourceId }]
  *
- * Cost calculation rules (matching the specification & MS-Project conventions):
- *   Work     → Duration(days) × 8 hrs/day × rate($/hr)  +  costUse($)
- *   Material → rate($)                                   +  costUse($)
- *   Cost     → costUse($) only  (flat one-time fee)
+ * Costs are calculated by the backend (backend/app/costs.py), including the rule
+ * that a Cost-type resource is charged only once per project.
  */
 
-const KEYS = {
-  tasks:       'pms_tasks',
-  resources:   'pms_resources',
-  allocations: 'pms_allocations',
-  taskSeq:     'pms_task_seq',
-  resSeq:      'pms_res_seq',
-  allocSeq:    'pms_alloc_seq',
+const cache = {
+  tasks:       [],
+  resources:   [],
+  allocations: [],
+  taskCosts:   {},  // taskId -> cost
+  totalCost:   0,
 }
 
-// ── helpers ──────────────────────────────────────────────────────────────────
-function load(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw !== null ? JSON.parse(raw) : fallback
-  } catch { return fallback }
+// ── API helpers ──────────────────────────────────────────────────────────────
+async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body:    body ? JSON.stringify(body) : undefined,
+  })
+  if (res.status === 204) return null
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(errorMessage(data) || `Request failed (${res.status}).`)
+  return data
 }
 
-function save(key, value) {
-  localStorage.setItem(key, JSON.stringify(value))
+// FastAPI errors are either { detail: "text" } or { detail: [{ msg }, …] }.
+function errorMessage(data) {
+  const d = data?.detail
+  if (typeof d === 'string') return d
+  if (Array.isArray(d)) return d.map(e => String(e.msg).replace(/^Value error, /, '')).join(' ')
+  return null
 }
 
-function nextId(seqKey, prefix) {
-  const n = load(seqKey, 1)
-  save(seqKey, n + 1)
-  return prefix ? `${prefix}${String(n).padStart(3, '0')}` : String(n)
+export async function loadAll() {
+  const [tasks, resources, allocations, costs] = await Promise.all([
+    api('/tasks'), api('/resources'), api('/allocations'), api('/reports/costs'),
+  ])
+  cache.tasks       = tasks
+  cache.resources   = resources
+  cache.allocations = allocations
+  cache.taskCosts   = Object.fromEntries(costs.tasks.map(c => [c.taskId, c.cost]))
+  cache.totalCost   = costs.total
+}
+
+async function mutate(path, options) {
+  const result = await api(path, options)
+  await loadAll()
+  return result
 }
 
 // ── tasks ─────────────────────────────────────────────────────────────────────
-export function getTasks() { return load(KEYS.tasks, []) }
+export function getTasks() { return cache.tasks }
 
-export function addTask({ name, duration, startDate, finishDate }) {
-  const tasks = getTasks()
-  const task  = { id: nextId(KEYS.taskSeq, ''), name, duration: Number(duration), startDate, finishDate }
-  tasks.push(task)
-  save(KEYS.tasks, tasks)
-  return task
+function taskBody({ name, duration, startDate, finishDate }) {
+  return { name, duration: Number(duration), startDate, finishDate }
 }
 
-export function updateTask({ id, name, duration, startDate, finishDate }) {
-  const tasks = getTasks().map(t =>
-    t.id === id ? { ...t, name, duration: Number(duration), startDate, finishDate } : t
-  )
-  save(KEYS.tasks, tasks)
-}
-
-export function deleteTask(id) {
-  save(KEYS.tasks, getTasks().filter(t => t.id !== id))
-  // also remove allocations
-  save(KEYS.allocations, getAllocations().filter(a => a.taskId !== id))
-}
+export function addTask(task)        { return mutate('/tasks', { method: 'POST', body: taskBody(task) }) }
+export function updateTask(task)     { return mutate(`/tasks/${task.id}`, { method: 'PUT', body: taskBody(task) }) }
+export function deleteTask(id)       { return mutate(`/tasks/${id}`, { method: 'DELETE' }) }  // also removes its allocations
 
 // ── resources ─────────────────────────────────────────────────────────────────
-export function getResources() { return load(KEYS.resources, []) }
+export function getResources() { return cache.resources }
 
-export function addResource({ name, type, rate, costUse }) {
-  const resources = getResources()
-  const res = {
-    id: nextId(KEYS.resSeq, 'R'),
-    name,
-    type,
-    rate:    Number(rate    || 0),
-    costUse: Number(costUse || 0),
-  }
-  resources.push(res)
-  save(KEYS.resources, resources)
-  return res
+function resourceBody({ name, type, rate, costUse }) {
+  return { name, type, rate: Number(rate || 0), costUse: Number(costUse || 0) }
 }
 
-export function updateResource({ id, name, type, rate, costUse }) {
-  const resources = getResources().map(r =>
-    r.id === id
-      ? { ...r, name, type, rate: Number(rate || 0), costUse: Number(costUse || 0) }
-      : r
-  )
-  save(KEYS.resources, resources)
-}
-
-export function deleteResource(id) {
-  save(KEYS.resources, getResources().filter(r => r.id !== id))
-  save(KEYS.allocations, getAllocations().filter(a => a.resourceId !== id))
-}
+export function addResource(res)     { return mutate('/resources', { method: 'POST', body: resourceBody(res) }) }
+export function updateResource(res)  { return mutate(`/resources/${res.id}`, { method: 'PUT', body: resourceBody(res) }) }
+export function deleteResource(id)   { return mutate(`/resources/${id}`, { method: 'DELETE' }) }  // also removes its allocations
 
 // ── allocations ───────────────────────────────────────────────────────────────
-export function getAllocations() { return load(KEYS.allocations, []) }
+export function getAllocations() { return cache.allocations }
 
 export function addAllocation({ taskId, resourceId }) {
-  const allocations = getAllocations()
-  if (allocations.find(a => a.taskId === taskId && a.resourceId === resourceId)) {
-    return { error: 'This resource is already assigned to this task.' }
-  }
-  const alloc = { id: nextId(KEYS.allocSeq, 'A'), taskId, resourceId }
-  allocations.push(alloc)
-  save(KEYS.allocations, allocations)
-  return alloc
+  return mutate('/allocations', {
+    method: 'POST',
+    body:   { taskId: Number(taskId), resourceId: Number(resourceId) },
+  })
 }
 
-export function deleteAllocation(id) {
-  save(KEYS.allocations, getAllocations().filter(a => a.id !== id))
-}
+export function deleteAllocation(id) { return mutate(`/allocations/${id}`, { method: 'DELETE' }) }
 
-// ── cost calculations ─────────────────────────────────────────────────────────
-export function calcResourceCost(task, resource) {
-  if (!task || !resource) return 0
-  const dur  = Number(task.duration)       || 0
-  const rate = Number(resource.rate)       || 0
-  const cu   = Number(resource.costUse)    || 0
-  switch (resource.type) {
-    case 'Work':     return (dur * 8 * rate) + cu
-    case 'Material': return rate + cu
-    case 'Cost':     return cu
-    default:         return cu
-  }
-}
-
-export function calcTaskCost(taskId) {
-  const task  = getTasks().find(t => t.id === taskId)
-  const resMap = Object.fromEntries(getResources().map(r => [r.id, r]))
-  return getAllocations()
-    .filter(a => a.taskId === taskId)
-    .reduce((sum, a) => sum + calcResourceCost(task, resMap[a.resourceId]), 0)
-}
-
-export function calcProjectCost() {
-  return getTasks().reduce((sum, t) => sum + calcTaskCost(t.id), 0)
-}
+// ── costs (calculated by the backend) ─────────────────────────────────────────
+export function calcTaskCost(taskId) { return cache.taskCosts[taskId] ?? 0 }
+export function calcProjectCost()    { return cache.totalCost }
 
 // ── utilities ─────────────────────────────────────────────────────────────────
 export function formatDate(iso) {

@@ -33,7 +33,7 @@ export default function TasksInterface({ onDataChange }) {
     return Object.keys(errs).length === 0
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     if (!validate()) return
 
@@ -44,13 +44,18 @@ export default function TasksInterface({ onDataChange }) {
       finishDate: form.finishDate,
     }
 
-    if (editingId) {
-      updateTask({ id: editingId, ...payload })
-      showToast(`Task "${payload.name}" updated.`)
-      setEditingId(null)
-    } else {
-      addTask(payload)
-      showToast(`Task "${payload.name}" added.`)
+    try {
+      if (editingId) {
+        await updateTask({ id: editingId, ...payload })
+        showToast(`Task "${payload.name}" updated.`)
+        setEditingId(null)
+      } else {
+        await addTask(payload)
+        showToast(`Task "${payload.name}" added.`)
+      }
+    } catch (err) {
+      showToast(err.message, 'error')
+      return
     }
 
     setForm(EMPTY_FORM)
@@ -65,9 +70,14 @@ export default function TasksInterface({ onDataChange }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function handleDelete(task) {
+  async function handleDelete(task) {
     if (!window.confirm(`Delete task "${task.name}"? All its allocations will also be removed.`)) return
-    deleteTask(task.id)
+    try {
+      await deleteTask(task.id)
+    } catch (err) {
+      showToast(err.message, 'error')
+      return
+    }
     if (editingId === task.id) {
       setEditingId(null)
       setForm(EMPTY_FORM)
